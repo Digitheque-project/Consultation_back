@@ -380,6 +380,20 @@ export class ConsultationsService {
    */
   private async notifyOurService(title: string, message: string, type: string, data?: Record<string, unknown>) {
     try {
+      // Toujours le NOM du patient dans le message, jamais un numéro de
+      // consultation (« consultation #40 » ne disait rien — 27/11/2026).
+      const patientId = data?.patientId ? String(data.patientId) : '';
+      let nom = '';
+      if (patientId) {
+        const p = (await this.fetchPatientsMap(undefined, SERVICE_API_TOKEN).catch(() => new Map())).get(patientId) as
+          | { nom?: string; prenom?: string; prenoms?: string }
+          | undefined;
+        nom = `${p?.nom ?? ''} ${p?.prenom ?? p?.prenoms ?? ''}`.trim();
+      }
+      message = message.includes('{patient}')
+        ? message.replace(/\{patient\}/g, nom || 'Le patient')
+        : nom ? `${nom} — ${message}` : message;
+      data = { ...(data ?? {}), ...(nom ? { patientNom: nom } : {}) };
       await fetch(`${GATEWAY_URL}/notifications/service`, {
         method: 'POST',
         // Aucun JWT utilisateur disponible ici (déclenché par des tâches
@@ -502,7 +516,7 @@ export class ConsultationsService {
     if (arriveeAccueil) {
       void this.notifyOurService(
         'Patient arrivé',
-        `Le patient de la consultation #${updated.id} est arrivé à l'accueil.`,
+        "{patient} est arrivé à l'accueil.",
         'arrival',
         { consultationId: updated.id, patientId: updated.patientId },
       );
