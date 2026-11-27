@@ -385,7 +385,7 @@ export class ConsultationsService {
       const patientId = data?.patientId ? String(data.patientId) : '';
       let nom = '';
       if (patientId) {
-        const p = (await this.fetchPatientsMap(undefined, SERVICE_API_TOKEN).catch(() => new Map())).get(patientId) as
+        const p = (await this.fetchPatientsMap(undefined, serviceAuthorization().replace(/^Bearer /, '')).catch(() => new Map())).get(patientId) as
           | { nom?: string; prenom?: string; prenoms?: string }
           | undefined;
         nom = `${p?.nom ?? ''} ${p?.prenom ?? p?.prenoms ?? ''}`.trim();
