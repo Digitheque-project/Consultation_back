@@ -323,7 +323,9 @@ export class ConsultationsService {
           // rejetés (400 "property serviceId should not exist"). chuId manquait ici
           // (present sur la branche "demande" juste en dessous, oublié sur celle-ci) —
           // trouvé via un vrai test de bout en bout, clinique-back le rend obligatoire.
-          body: JSON.stringify({ patientId: consultation.patientId, serviceIdDest: serviceId, motifAdmission, createdBy, chuId: chuId || FALLBACK_CHU_ID }),
+          // serviceIdSource (29/11/2026) : sans lui, le séjour ne disait pas d'où venait
+          // le patient et le parcours (onglet Historique) commençait au séjour.
+          body: JSON.stringify({ patientId: consultation.patientId, serviceIdDest: serviceId, serviceIdSource: CONSULTATION_EXTERNE_SERVICE_ID || undefined, motifAdmission, createdBy, chuId: chuId || FALLBACK_CHU_ID }),
           signal: AbortSignal.timeout(8000),
         });
 
