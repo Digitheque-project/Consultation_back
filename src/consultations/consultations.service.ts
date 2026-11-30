@@ -1215,7 +1215,11 @@ export class ConsultationsService {
       // Contrôle déjà programmé depuis cette consultation : on le déplace au lieu
       // d'en créer un second (même ordre, la consultation n'a pas avancé).
       const nextOrder = existant?.ordreControle ?? (consultation.ordreControle ?? 0) + 1;
-      const followUpDate = data?.date ? new Date(data.date) : new Date(consultation.date);
+      // L'écran envoie rdvDate / rdvMotif (30/11/2026) : sans les lire, le
+      // contrôle était programmé au jour de la consultation au lieu de la date
+      // choisie (14/12 enregistré -> « Aujourd'hui » au tableau de bord).
+      const dateChoisie = data?.date ?? data?.rdvDate;
+      const followUpDate = dateChoisie ? new Date(dateChoisie) : new Date(consultation.date);
       const donnees = {
         patientId: consultation.patientId,
         medecinId: medecinId ?? consultation.medecinId,
@@ -1226,7 +1230,7 @@ export class ConsultationsService {
         typeVisite: 'CONTROLE' as const,
         ordreControle: nextOrder,
         consultationParenteId: id,
-        motif: data?.motif ?? `Contrôle ${this.getControlLabel(nextOrder)}`,
+        motif: data?.motif ?? data?.rdvMotif ?? `Contrôle ${this.getControlLabel(nextOrder)}`,
         urgence: consultation.urgence,
       };
       const followUp = existant
