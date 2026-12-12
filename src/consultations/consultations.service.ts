@@ -208,7 +208,11 @@ export class ConsultationsService {
       return null;
     }
 
-    const nextOrder = (consultation.ordreControle ?? 0) + 1;
+    // Un contrôle déjà programmé (bouton « Enregistrer le contrôle » pendant la consultation)
+    // garde son rang : le renuméroter à la fin de la consultation affichait « 3e contrôle »
+    // au lieu de « 2e » (et « 2e » au lieu de « 1er » après une consultation initiale).
+    const existant = await this.controleEnAttenteDe(consultation.id);
+    const nextOrder = existant?.ordreControle ?? (consultation.ordreControle ?? 0) + 1;
     const donnees = {
       patientId: consultation.patientId,
       medecinId: medecinId ?? consultation.medecinId,
@@ -230,7 +234,6 @@ export class ConsultationsService {
     // Un seul contrôle de suivi par consultation : un second enregistrement
     // (double clic, nouvel essai) met à jour celui qui attend au lieu d'en
     // créer un autre.
-    const existant = await this.controleEnAttenteDe(consultation.id);
     if (existant) {
       return this.prisma.consultation.update({ where: { id: existant.id }, data: donnees });
     }
@@ -1249,7 +1252,10 @@ export class ConsultationsService {
         data: {
           statut: 'EN_ATTENTE_CONTROLE',
           termine: false,
-          ordreControle: nextOrder,
+          // Un contrôle garde son propre rang (le 1er contrôle ne devient pas « 2e » quand
+          // il programme le suivant) ; une consultation initiale reçoit un rang pour entrer
+          // dans la file des contrôles, comme avant.
+          ordreControle: consultation.ordreControle ?? nextOrder,
         },
       });
 
