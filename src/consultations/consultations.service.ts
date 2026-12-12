@@ -221,6 +221,10 @@ export class ConsultationsService {
       consultationParenteId: consultation.id,
       motif: data?.rdvMotif ?? `Contrôle ${this.getControlLabel(nextOrder)}`,
       urgence: consultation.urgence,
+      // Contrôle après sortie d'hospitalisation : les contrôles suivants gardent le service
+      // d'origine, pour que l'Accueil les affiche toujours comme « post-hospitalisation ».
+      chuSource: consultation.chuSource ?? null,
+      serviceSource: consultation.serviceSource ?? null,
     };
 
     // Un seul contrôle de suivi par consultation : un second enregistrement
@@ -1232,6 +1236,9 @@ export class ConsultationsService {
         consultationParenteId: id,
         motif: data?.motif ?? data?.rdvMotif ?? `Contrôle ${this.getControlLabel(nextOrder)}`,
         urgence: consultation.urgence,
+        // Garde le service d'origine d'un contrôle après hospitalisation (voir createControlFollowUp).
+        chuSource: consultation.chuSource ?? null,
+        serviceSource: consultation.serviceSource ?? null,
       };
       const followUp = existant
         ? await this.prisma.consultation.update({ where: { id: existant.id }, data: donnees })
