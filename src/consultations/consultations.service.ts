@@ -502,9 +502,11 @@ export class ConsultationsService {
     const arriveeAccueil = Boolean(data?.arriveeAccueil ?? false);
     // Un patient venu le matin pour un créneau de l'après-midi repart puis revient :
     // il n'est « arrivé » qu'une fois son créneau commencé, le jour même.
-    if (arriveeAccueil && !consultation.arriveeAccueil && !this.dejaArrive(consultation.date.toISOString(), consultation.heure)) {
+    // Confirmation par l'Accueil : possible toute la journée du rendez-vous
+    // (un patient attendu l'après-midi peut arriver dès 7 h — décision du 14/12).
+    if (arriveeAccueil && !consultation.arriveeAccueil && !this.estAujourdhui(consultation.date.toISOString())) {
       throw new BadRequestException(
-        `Le créneau de ce patient commence à ${consultation.heure} le ${consultation.date.toISOString().slice(0, 10).split('-').reverse().join('/')} : son arrivée se confirme au plus tôt ${MARGE_ARRIVEE_MIN} minutes avant.`,
+        `Le rendez-vous de ce patient est le ${consultation.date.toISOString().slice(0, 10).split('-').reverse().join('/')} : son arrivée se confirme le jour même.`,
       );
     }
     const arriveeAccueilAt = data?.arriveeAccueilAt === undefined
@@ -544,6 +546,10 @@ export class ConsultationsService {
   // Arrivée (automatique ou confirmée) seulement le jour même, à partir de
   // MARGE_ARRIVEE_MIN avant le début du créneau : un patient venu le matin pour
   // l'après-midi repart puis revient. Heure du CHU (et non du serveur, en UTC).
+  private estAujourdhui(date: string): boolean {
+    return this.dejaArrive(date, '00:00');
+  }
+
   private dejaArrive(date: string, heure: string): boolean {
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: process.env.CHU_TIMEZONE || 'Indian/Antananarivo',

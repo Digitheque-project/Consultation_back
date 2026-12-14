@@ -87,7 +87,7 @@ describe('ConsultationsService', () => {
     );
   });
 
-  it("refuse l'arrivée avant le début du créneau (patient du soir venu le matin)", async () => {
+  it("accepte l'arrivée le jour même avant le créneau (patient du soir venu le matin)", async () => {
     prisma.consultation.findUnique.mockResolvedValue({
       id: 2,
       medecinId: 'c2ded010-e37a-4ec1-bf93-4712393ba231',
@@ -100,8 +100,10 @@ describe('ConsultationsService', () => {
       urgence: false,
     });
 
-    await expect(service.markConsultationArrival(2, { arriveeAccueil: true })).rejects.toThrow(/commence à 23:59/);
-    expect(prisma.consultation.update).not.toHaveBeenCalled();
+    prisma.consultation.update.mockResolvedValue({ id: 2, arriveeAccueil: true, arriveeAccueilAt: new Date() });
+    const result = await service.markConsultationArrival(2, { arriveeAccueil: true });
+    expect(result.success).toBe(true);
+    expect(prisma.consultation.update).toHaveBeenCalled();
   });
 
   it("refuse l'arrivée d'un rendez-vous d'un autre jour", async () => {
@@ -117,7 +119,7 @@ describe('ConsultationsService', () => {
       urgence: false,
     });
 
-    await expect(service.markConsultationArrival(3, { arriveeAccueil: true })).rejects.toThrow(/au plus tôt 15 minutes avant/);
+    await expect(service.markConsultationArrival(3, { arriveeAccueil: true })).rejects.toThrow(/se confirme le jour même/);
   });
 
   it('allows arrival confirmation without a doctor ownership context', async () => {
