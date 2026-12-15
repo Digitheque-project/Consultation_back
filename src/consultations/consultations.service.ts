@@ -962,6 +962,9 @@ export class ConsultationsService {
       const diagnosticRetenu = observation.diagnosticRetenu ?? observation.diagnostic ?? '';
       const diagnosticSuspicion = observation.diagnosticSuspicion ?? '';
       const notes = observation.notes ?? '';
+      // Antécédents : champ libre facultatif (absent = inchangé).
+      const antecedents =
+        typeof observation.antecedents === 'string' ? observation.antecedents : undefined;
 
       await this.prisma.observationMedicale.upsert({
         where: { consultationId: id },
@@ -970,6 +973,7 @@ export class ConsultationsService {
           diagnosticSuspicion,
           diagnosticRetenu,
           notes,
+          ...(antecedents !== undefined ? { antecedents } : {}),
         },
         create: {
           consultationId: id,
@@ -977,6 +981,7 @@ export class ConsultationsService {
           diagnosticSuspicion,
           diagnosticRetenu,
           notes,
+          antecedents: antecedents ?? null,
         },
       });
     }
